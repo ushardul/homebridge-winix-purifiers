@@ -1,3 +1,4 @@
+import { PanelLight } from './panel-light';
 import { CharacteristicValue, HAPStatus, PlatformAccessory, Service } from 'homebridge';
 import { Airflow, AirQuality, Mode, Plasmawave, Power, RateLimitError, UpstreamUnavailableError } from 'winix-api';
 import { DeviceContext, WinixPurifierPlatform } from './platform';
@@ -29,6 +30,7 @@ export class WinixPurifierAccessory {
   private readonly purifierInfo: Service;
   private readonly airQuality?: Service;
   private readonly plasmawave?: Service;
+  private readonly panelLight?: PanelLight;
   private readonly ambientLight?: Service;
   private readonly autoSwitch?: Service;
   private readonly sleepSwitch?: Service;
@@ -146,6 +148,27 @@ export class WinixPurifierAccessory {
       characteristics.get(this.sleepSwitch, this.Characteristic.On)
         .onGet(this.getSleepSwitchState.bind(this))
         .onSet(this.setSleepSwitchState.bind(this));
+    }
+
+    if (accessory.context.device.modelName === 'C710') {
+      const C = this.Characteristic;
+      const light = accessory.getServiceById(this.ServiceType.Lightbulb, 'winix-panel-light') ||
+        accessory.addService(this.ServiceType.Lightbulb, 'Purifier Light', 'winix-panel-light');
+      this.servicesInUse.add(light);
+      if (!light.testCharacteristic(C.ConfiguredName)) {
+        light.addOptionalCharacteristic(C.ConfiguredName);
+        characteristics.set(light, C.ConfiguredName, 'Purifier Light');
+      }
+      const panel = this.panelLight = new PanelLight(this.device, accessory.context, level => {
+        light.updateCharacteristic(C.On, level > 0);
+        light.updateCharacteristic(C.Brightness, level);
+      });
+      characteristics.get(light, C.On)
+        .onGet(() => panel.read() > 0)
+        .onSet(value => panel.set({ on: Boolean(value) }));
+      characteristics.get(light, C.Brightness)
+        .onGet(() => panel.read())
+        .onSet(value => panel.set({ level: Number(value) }));
     }
 
     this.pruneUnusedServices();
@@ -367,6 +390,7 @@ export class WinixPurifierAccessory {
    */
   private sendHomekitUpdate(): void {
     this.log.debug('accessory:sendHomekitUpdate()');
+    this.panelLight?.sync();
 
     if (!this.device.isReachable()) {
       this.log.debug('accessory:sendHomekitUpdate(): skipping, device not reachable');

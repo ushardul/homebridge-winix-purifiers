@@ -21,6 +21,7 @@ import { decrypt } from './encryption';
 const DEFAULT_DEVICE_REFRESH_INTERVAL_MINUTES = 60;
 
 export interface DeviceContext extends UnknownContext {
+  winixLastLight?: number;
   device: WinixDevice;
 }
 

@@ -1,27 +1,24 @@
-# homebridge-winix-purifiers
+# Winix C710 light control for Homebridge
 
-[![verified-by-homebridge](https://img.shields.io/badge/homebridge-verified-blueviolet?style=for-the-badge&logo=homebridge)](https://github.com/homebridge/homebridge/wiki/Verified-Plugins)
-[![NPM Version](https://img.shields.io/npm/v/homebridge-winix-purifiers?style=for-the-badge&label=npm&logo=npm)](https://www.npmjs.com/package/homebridge-winix-purifiers)
-[![npm](https://img.shields.io/npm/dt/homebridge-winix-purifiers?logo=icloud&style=for-the-badge)](https://www.npmjs.com/package/homebridge-winix-purifiers)
+This personal fork of [homebridge-winix-purifiers](https://github.com/regaw-leinad/homebridge-winix-purifiers) adds a dimmable **Purifier Light** to each C710. The ambient sensor stays independent. The C710 supports off, 30%, 70% and 100%. HomeKit slider values snap to the nearest supported nonzero level. Turning the light on restores the last known level or starts at 30%. The purifier must already be running.
 
-[Homebridge](https://homebridge.io) support for [Winix](https://www.winixamerica.com) air purifiers.
+## Installing the fork
 
-## Table of Contents
+Use the built tarball on the [Releases page](https://github.com/ushardul/homebridge-winix-purifiers/releases). In a local npm-based Homebridge installation, keep the existing WinixPurifiers configuration, remove the unscoped plugin dependency, and install the release archive with npm install --save-exact followed by its URL. Restart Homebridge after replacing the package. Both packages use the same platform and cannot run together.
 
-* [Features](#features)
-* [Device Support](#device-support)
-* [Configuration](#configuration)
-    * [Alternate Winix Account Setup for Homebridge](#alternate-winix-account-setup-for-homebridge)
-    * [Important: Set Your Encryption Key](#important-set-your-encryption-key)
-    * [Homebridge Configuration UI](#homebridge-configuration-ui)
-    * [Manual Configuration](#manual-configuration)
-        * [Properties](#properties)
-        * [Encrypting Your Password](#encrypting-your-password-for-manual-setup-and-hoobs-users)
-* [FAQ](#faq)
-    * [Using HOOBS?](#using-hoobs)
-    * [Missing “Auto/Manual” switch in Home app?](#missing-automanual-switch-in-home-app)
-    * [Having issues moving your purifier to a room in the Home app with the same name?](#having-issues-moving-your-purifier-to-a-room-in-the-home-app-with-the-same-name)
-* [Acknowledgments](#acknowledgments)
+## Keeping the light when upgrading
+
+The scoped package uses a pinned release URL. To adopt an upstream change, merge upstream/main into a branch of this fork, retain the scoped package name and light service subtype, bump the fork version, and run the following with Node 22 and Yarn 1.22.22.
+
+```sh
+yarn ci
+yarn validate
+npm pack
+```
+
+Review the changes and publish the resulting tarball as a new GitHub release. Update the pinned URL and lockfile together. Save the archive separately for clean restores because Homebridge backups can omit custom package sources.
+
+## Upstream documentation
 
 ## Features
 

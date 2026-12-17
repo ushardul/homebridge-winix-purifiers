@@ -1,5 +1,5 @@
 export const PLATFORM_NAME = 'WinixPurifiers';
-export const PLUGIN_NAME = 'homebridge-winix-purifiers';
+export const PLUGIN_NAME = '@ushardul/homebridge-winix-purifiers';
 
 // Use the `WINIX_ENCRYPTION_KEY` environment variable as the encryption key. If it is not set, use a default value.
 // Yes, this is not secure unless you set the `WINIX_ENCRYPTION_KEY` environment variable.

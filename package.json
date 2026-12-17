@@ -1,15 +1,16 @@
 {
-  "displayName": "Winix Air Purifiers",
-  "name": "homebridge-winix-purifiers",
-  "version": "2.3.0",
+  "displayName": "Winix Air Purifiers (C710 Light)",
+  "name": "@ushardul/homebridge-winix-purifiers",
+  "private": true,
+  "version": "2.3.0-c710.1",
   "description": "Homebridge plugin for Winix air purifiers",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
-    "url": "https://github.com/regaw-leinad/homebridge-winix-purifiers.git"
+    "url": "https://github.com/ushardul/homebridge-winix-purifiers.git"
   },
   "bugs": {
-    "url": "https://github.com/regaw-leinad/homebridge-winix-purifiers/issues"
+    "url": "https://github.com/ushardul/homebridge-winix-purifiers/issues"
   },
   "funding": {
     "type": "paypal",

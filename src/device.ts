@@ -1,5 +1,5 @@
 import {
-  Airflow, AirQuality, DeviceStatus, Mode, NoDataError, Plasmawave, Power,
+  Airflow, AirQuality, Brightness, DeviceStatus, Mode, NoDataError, Plasmawave, Power,
   RateLimitError, UpstreamUnavailableError, WinixClient,
 } from 'winix-api';
 import { DeviceLogger } from './logger';
@@ -127,6 +127,23 @@ export class Device {
 
   getFilterHours(): number {
     return this.state.filterHours;
+  }
+
+  panelBrightness(): number | undefined {
+    if (this.state.power === Power.Off) {
+      return 0;
+    }
+    const value = Number(this.state.brightness);
+    return Number.isFinite(value) ? value : undefined;
+  }
+
+  async setPanelBrightness(value: Brightness): Promise<void> {
+    if (this.state.power !== Power.On) {
+      throw new Error('Turn on the purifier before adjusting its light');
+    }
+    await this.client.setBrightness(this.deviceId, value);
+    this.state.brightness = value;
+    this.resetPollTimer();
   }
 
   getState(): DeviceState {

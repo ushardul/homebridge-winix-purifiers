@@ -71,7 +71,7 @@ type HapAccessory = {
 
 const connection = { username: 'AA:BB:CC:DD:EE:FF', remoteAddress: 'test' };
 
-async function setup(winix: FakeWinix) {
+async function setup(winix: FakeWinix, modelName = 'C545') {
   const platform = {
     Service: hap.Service,
     Characteristic: hap.Characteristic,
@@ -79,7 +79,7 @@ async function setup(winix: FakeWinix) {
     client: new WinixClient('identity-1'),
   } as unknown as WinixPurifierPlatform;
 
-  const winixDevice = { deviceId: 'dev-1', deviceAlias: 'Bedroom', modelName: 'C545', mcuVer: '1', wifiVer: '1' };
+  const winixDevice = { deviceId: 'dev-1', deviceAlias: 'Bedroom', modelName, mcuVer: '1', wifiVer: '1' };
   const accessory = new PlatformAccessory('Bedroom', hap.uuid.generate('dev-1'));
   accessory.context = { device: winixDevice } as never;
 
@@ -116,12 +116,12 @@ async function setup(winix: FakeWinix) {
       : hap.Characteristic.TargetAirPurifierState.MANUAL);
   };
 
-  return { handler, logger, speed, active, hapWrite, warnings, expectHomeKitMatchesDevice };
+  return { accessory, handler, logger, speed, active, hapWrite, warnings, expectHomeKitMatchesDevice };
 }
 
 const speedLogs = (fn: ReturnType<typeof vi.fn>) => fn.mock.calls.filter(c => String(c[0]).includes('rotation speed'));
 
-describe('RotationSpeed through real HAP and a real WinixClient', () => {
+describe('Accessory controls through real HAP and a real WinixClient', () => {
   let winix: FakeWinix;
   let handlers: WinixPurifierAccessory[];
   const unhandled: unknown[] = [];
@@ -153,6 +153,55 @@ describe('RotationSpeed through real HAP and a real WinixClient', () => {
     winix.requests.length = 0;
     return s;
   }
+
+  it('does not add a light to other models', async () => {
+    expect((await start()).accessory.getService(hap.Service.Lightbulb)).toBeUndefined();
+  });
+
+  async function panel() {
+    const s = await setup(winix, 'C710');
+    handlers.push(s.handler);
+    const light = s.accessory.getServiceById(hap.Service.Lightbulb, 'winix-panel-light')!;
+    return { ...s, on: light.getCharacteristic(hap.Characteristic.On), level: light.getCharacteristic(hap.Characteristic.Brightness) };
+  }
+
+  it('restores the last panel setting, coalesces slider writes and leaves lux alone', async () => {
+    winix.attributes.A16 = '70';
+    const s = await panel();
+    expect(s.level.value).toBe(70);
+    const write = async (c: Characteristic, v: number) => {
+      const result = s.hapWrite(c, v);
+      await vi.advanceTimersByTimeAsync(300);
+      expect(await result).toBe(0);
+    };
+    await write(s.on, 0);
+    await write(s.on, 1);
+    const pair = Promise.all([s.hapWrite(s.on, 1), s.hapWrite(s.level, 17)]);
+    await vi.advanceTimersByTimeAsync(300);
+    expect(await pair).toEqual([0, 0]);
+    await new Promise(r => setImmediate(r));
+    expect(s.level.value).toBe(30);
+    await write(s.level, 95);
+    expect(winix.controlRequests()).toEqual(['A16:0', 'A16:70', 'A16:30', 'A16:100']);
+    expect(winix.attributes.S14).toBe('100');
+  });
+
+  it('does not power up an idle C710 or report success on a rejected command', async () => {
+    winix.attributes.A16 = '0';
+    winix.attributes.A02 = '0';
+    const s = await panel();
+    const off = s.hapWrite(s.on, 1);
+    await vi.advanceTimersByTimeAsync(300);
+    expect(await off).not.toBe(0);
+    expect(winix.controlRequests()).toEqual([]);
+    winix.attributes.A02 = '1';
+    winix.failControl.A16 = 503;
+    const second = await panel();
+    const rejected = second.hapWrite(second.level, 70);
+    await vi.advanceTimersByTimeAsync(300);
+    expect(await rejected).not.toBe(0);
+    expect(second.handler.device.panelBrightness()).toBe(0);
+  });
 
   it('changes the purifier speed and keeps HomeKit in sync', async () => {
     const s = await start();
